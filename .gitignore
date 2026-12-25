@@ -20,4 +20,5 @@ Thumbs.db
 
 # Logs
 *.log
-
+# Generated GitHub activity data
+data/*.json
