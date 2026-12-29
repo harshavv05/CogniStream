@@ -21,12 +21,36 @@ def analyze_github_activity(username):
         event["repository"] for event in events
     )
 
+    total_events = len(events)
+    push_events = event_counts.get("PushEvent", 0)
+    pull_request_events = event_counts.get("PullRequestEvent", 0)
+    issue_events = event_counts.get("IssuesEvent", 0)
+
+    push_ratio = (
+        round((push_events / total_events) * 100, 2)
+        if total_events > 0 else 0
+    )
+
+    most_active_repository = (
+        repository_counts.most_common(1)[0][0]
+        if repository_counts else None
+    )
+
+    productivity_metrics = {
+        "push_events": push_events,
+        "pull_request_events": pull_request_events,
+        "issue_events": issue_events,
+        "push_event_ratio": push_ratio,
+        "most_active_repository": most_active_repository
+    }
+
     summary = {
         "developer": username,
-        "total_events": len(events),
+        "total_events": total_events,
         "unique_repositories": len(repository_counts),
         "event_breakdown": dict(event_counts),
-        "repository_breakdown": dict(repository_counts)
+        "repository_breakdown": dict(repository_counts),
+        "productivity_metrics": productivity_metrics
     }
 
     with open(output_file, "w", encoding="utf-8") as file:
@@ -35,7 +59,7 @@ def analyze_github_activity(username):
     print("GitHub Activity Analytics")
     print("-------------------------")
     print(f"Developer: {username}")
-    print(f"Total Events: {len(events)}")
+    print(f"Total Events: {total_events}")
     print(f"Unique Repositories: {len(repository_counts)}")
 
     print("\nEvent Breakdown:")
@@ -45,6 +69,13 @@ def analyze_github_activity(username):
     print("\nRepository Breakdown:")
     for repository, count in repository_counts.items():
         print(f"{repository}: {count}")
+
+    print("\nProductivity Metrics:")
+    print(f"Push Events: {push_events}")
+    print(f"Pull Request Events: {pull_request_events}")
+    print(f"Issue Events: {issue_events}")
+    print(f"Push Event Ratio: {push_ratio}%")
+    print(f"Most Active Repository: {most_active_repository}")
 
     print(f"\nSummary saved to: {output_file}")
 
