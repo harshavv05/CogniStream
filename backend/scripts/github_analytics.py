@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
-from collections import Counter
+from collections import Counter, defaultdict
+from datetime import datetime
 
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -44,13 +45,53 @@ def analyze_github_activity(username):
         "most_active_repository": most_active_repository
     }
 
+    daily_activity = defaultdict(
+        lambda: {
+            "total_events": 0,
+            "push_events": 0,
+            "pull_request_events": 0,
+            "issue_events": 0
+        }
+    )
+
+    for event in events:
+        timestamp = datetime.fromisoformat(
+            event["timestamp"].replace("Z", "+00:00")
+        )
+
+        date = timestamp.date().isoformat()
+        event_type = event["event_type"]
+
+        daily_activity[date]["total_events"] += 1
+
+        if event_type == "PushEvent":
+            daily_activity[date]["push_events"] += 1
+
+        elif event_type == "PullRequestEvent":
+            daily_activity[date]["pull_request_events"] += 1
+
+        elif event_type == "IssuesEvent":
+            daily_activity[date]["issue_events"] += 1
+
+    daily_activity = dict(sorted(daily_activity.items()))
+
+    most_active_day = (
+        max(
+            daily_activity,
+            key=lambda day: daily_activity[day]["total_events"]
+        )
+        if daily_activity else None
+    )
+
     summary = {
         "developer": username,
         "total_events": total_events,
         "unique_repositories": len(repository_counts),
         "event_breakdown": dict(event_counts),
         "repository_breakdown": dict(repository_counts),
-        "productivity_metrics": productivity_metrics
+        "productivity_metrics": productivity_metrics,
+        "daily_activity": daily_activity,
+        "most_active_day": most_active_day
     }
 
     with open(output_file, "w", encoding="utf-8") as file:
@@ -76,6 +117,12 @@ def analyze_github_activity(username):
     print(f"Issue Events: {issue_events}")
     print(f"Push Event Ratio: {push_ratio}%")
     print(f"Most Active Repository: {most_active_repository}")
+
+    print("\nDaily Activity Analysis:")
+    for day, metrics in daily_activity.items():
+        print(f"{day}: {metrics['total_events']} events")
+
+    print(f"\nMost Active Day: {most_active_day}")
 
     print(f"\nSummary saved to: {output_file}")
 
